@@ -1,0 +1,81 @@
+# detekt config for the Calorie Tracker Android app. It builds on detekt's default config
+# (buildUponDefaultConfig = true in build.gradle.kts), so only the rules this project tightens or
+# relaxes are listed. Every relaxation says why. Any finding fails the build (maxIssues: 0).
+
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LongMethod:
+    active: true
+    threshold: 60
+  ComplexCondition:
+    active: true
+    threshold: 4
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+    # The reducer is one `when` over a sealed event type; each branch is a single call, and the
+    # sealed type, not the branch count, is what keeps it correct.
+    ignoreSimpleWhenEntries: true
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    # Compose UI functions take their state and callbacks as parameters by design.
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+    # Private helpers are how a long composable or reducer stays under LongMethod.
+    ignorePrivate: true
+
+style:
+  ForbiddenComment:
+    active: true
+    comments:
+      - value: 'FIXME:'
+        reason: 'Fix it or file a ticket; the build does not carry open fixes.'
+      - value: 'STOPSHIP:'
+        reason: 'Never ship this.'
+      - value: 'TODO:'
+        reason: 'File a ticket instead of leaving a TODO in the code.'
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'Blocks the main thread. Use a coroutine scope.'
+      - value: 'kotlinx.coroutines.GlobalScope'
+        reason: 'Leaks work past the screen. Use viewModelScope.'
+  ForbiddenMethodCall:
+    # Needs type resolution, which the plain `detekt` task does not have. The workflow's grep step
+    # is what actually blocks println in app code; this entry keeps the rule documented.
+    active: true
+    methods:
+      - value: 'kotlin.io.println'
+        reason: 'Logs leak food names and tokens. There is no logging in this app.'
+      - value: 'kotlin.io.print'
+        reason: 'Logs leak food names and tokens. There is no logging in this app.'
+  MagicNumber:
+    active: true
+    # Theme files are the token tables: colours, type sizes, durations and dimensions are named
+    # there once, and the rest of the UI refers to the names.
+    excludes: ['**/test/**', '**/androidTest/**', '**/ui/theme/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+  ReturnCount:
+    active: true
+    max: 2
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+
+naming:
+  FunctionNaming:
+    active: true
+    # Compose UI functions are PascalCase nouns.
+    ignoreAnnotated: ['Composable']

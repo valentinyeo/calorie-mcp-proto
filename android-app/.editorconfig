@@ -1,0 +1,25 @@
+# ktlint reads this file. intellij_idea is the Kotlin coding conventions style
+# (kotlin.code.style=official in gradle.properties); trailing commas are required wherever a
+# list breaks across lines, so a new argument is a one-line diff.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_size = 4
+indent_style = space
+max_line_length = 120
+ktlint_code_style = intellij_idea
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_imports_layout = *,java.**,javax.**,kotlin.**,^
+# Compose UI functions are nouns in PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Signature layout is left to the author: these rules force a signature onto one line whenever it
+# fits, which fights Compose parameter lists that read better one per line.
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
