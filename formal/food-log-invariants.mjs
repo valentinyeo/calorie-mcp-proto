@@ -64,6 +64,7 @@ const BOUNDS = {
   updateKcal: [150],
   goals: [2000, 2500],
   readOffsets: [0, -1, -29, -30],
+  summaryDays: [7, 30, 31],
   maxStates: 100_000,
 };
 
@@ -163,6 +164,7 @@ function actionsOf(state) {
       actions.push({ type: "restore_entry", userId, id });
     }
     for (const offset of BOUNDS.readOffsets) actions.push({ type: "get_day", userId, offset });
+    for (const days of BOUNDS.summaryDays) actions.push({ type: "get_days", userId, days });
     for (const kcal of BOUNDS.goals) actions.push({ type: "set_goal", userId, kcal });
   }
   if (state.tick < TICKS.length - 1) actions.push({ type: "advance_clock" });
@@ -279,6 +281,44 @@ function apply(state, action, flags) {
         touched: [],
         read: { userId: action.userId, date, earliest, refused: false, totals, entryIds },
         label: `${action.userId} get_day(${date}) -> ${totals.consumed_kcal} eaten, ${totals.remaining_kcal} left`,
+      };
+    }
+
+    // src/app-api.ts GET /api/app/days: one range, one profile read, every day in the window
+    // present including empty ones. The span is clamped to the plan's ceiling (30 days free),
+    // never refused, so the earliest day served is always the first day of the plan window.
+    case "get_days": {
+      const today = localDate(state.now, SURFACE[action.userId].timezone);
+      const earliest = addDays(today, -29);
+      const ceiling = flags.daysSkipClamp ? Number.MAX_SAFE_INTEGER : 30;
+      const clamped = Math.min(action.days, ceiling);
+      const from = addDays(today, -(clamped - 1));
+      const days = [];
+      for (let index = 0; index < clamped; index++) {
+        const date = addDays(from, index);
+        const rows = state.rows.filter(
+          (row) =>
+            (flags.daysIgnoreUser || row.uid === action.userId) &&
+            row.localDate === date &&
+            (flags.totalsCountDeleted ? true : row.deletedAge === null),
+        );
+        const consumed = rows.reduce((sum, row) => sum + row.kcal, 0);
+        days.push({
+          date,
+          consumed_kcal: consumed,
+          remaining_kcal: state.goals[action.userId] - consumed,
+          entry_count: rows.length,
+          rowIds: rows.map((row) => row.id),
+        });
+      }
+      return {
+        state,
+        ok: true,
+        touched: [],
+        read: { kind: "days", userId: action.userId, earliest, requested: action.days, clamped, days },
+        label:
+          `${action.userId} get_days(days=${action.days}) -> ${clamped} day${clamped === 1 ? "" : "s"} from ${from} to ${today}` +
+          `, ${days.reduce((sum, day) => sum + day.consumed_kcal, 0)} kcal eaten in the window`,
       };
     }
 
@@ -473,6 +513,77 @@ function checkTransition(previous, action, result) {
     }
   }
 
+  if (action.type === "get_days" && result.read) {
+    const read = result.read;
+    const today = localDate(previous.now, SURFACE[action.userId].timezone);
+    const goal = result.state.goals[action.userId];
+    const ceiling = Math.min(read.requested, 30);
+    if (read.clamped !== ceiling) {
+      problems.push({
+        invariant: "I5",
+        detail: `${action.userId} asked for ${read.requested} days and was served ${read.clamped}; the free plan serves at most 30`,
+      });
+    }
+    if (read.days.length !== read.clamped) {
+      problems.push({
+        invariant: "I2",
+        detail: `${action.userId} was served ${read.days.length} day rows for a ${read.clamped}-day window`,
+      });
+    }
+    const expectedFirst = addDays(today, -(read.clamped - 1));
+    if (read.days.length > 0 && read.days[0].date !== expectedFirst) {
+      problems.push({
+        invariant: "I5",
+        detail: `${action.userId} was served a ${read.clamped}-day window starting ${read.days[0].date}, not ${expectedFirst}, the first day of the plan window`,
+      });
+    }
+    if (read.days.some((day) => day.date < read.earliest)) {
+      problems.push({
+        invariant: "I5",
+        detail: `${action.userId} was served ${read.days[0].date}, before ${read.earliest}, the start of the free-plan window`,
+      });
+    }
+    for (const [index, day] of read.days.entries()) {
+      if (day.date !== addDays(read.days[0].date, index)) {
+        problems.push({
+          invariant: "I2",
+          detail: `${action.userId}'s day ${index} of the window is ${day.date}, which leaves a hole in ${read.days[0].date}..${today}`,
+        });
+      }
+      const owned = previous.rows.filter(
+        (row) => row.uid === action.userId && row.localDate === day.date && row.deletedAge === null,
+      );
+      const independent = owned.reduce((sum, row) => sum + row.kcal, 0);
+      if (day.consumed_kcal !== independent) {
+        problems.push({
+          invariant: "I2",
+          detail: `${action.userId}'s summary says ${day.consumed_kcal} kcal for ${day.date}, but the active entries (${owned.map((row) => row.id).join(", ") || "none"}) sum to ${independent}`,
+        });
+      }
+      if (day.remaining_kcal !== goal - day.consumed_kcal) {
+        problems.push({
+          invariant: "I2",
+          detail: `${action.userId}'s summary says ${day.remaining_kcal} left for ${day.date}, against goal ${goal} and consumed ${day.consumed_kcal}`,
+        });
+      }
+      if (day.entry_count !== owned.length) {
+        problems.push({
+          invariant: "I2",
+          detail: `${action.userId}'s summary counts ${day.entry_count} entries for ${day.date}, but ${owned.length} are active`,
+        });
+      }
+      for (const id of day.rowIds) {
+        const row = rowBefore(id);
+        if (!row || row.uid !== action.userId || row.deletedAge !== null || row.localDate !== day.date) {
+          problems.push({
+            invariant: "I1",
+            detail: `${action.userId} read ${describeRow(row)} inside the summary row for ${day.date}`,
+          });
+        }
+      }
+    }
+  }
+
   return problems;
 }
 
@@ -571,6 +682,20 @@ const MUTANTS = [
     broken: "src/db.ts addEntry calls localDate(eatenAt, \"UTC\")",
     flags: { stampDateInUtc: true },
   },
+  {
+    id: "M7",
+    invariant: "I1",
+    name: "the week summary drops the user_id filter",
+    broken: "src/db.ts listBetween loses `and user_id = ?` on the summary read",
+    flags: { daysIgnoreUser: true },
+  },
+  {
+    id: "M8",
+    invariant: "I5",
+    name: "the week summary is not clamped to the plan",
+    broken: "src/app-api.ts GET /api/app/days serves `days` as asked instead of clamping to 30",
+    flags: { daysSkipClamp: true },
+  },
 ];
 
 // ---------------------------------------------------------------- report
@@ -592,7 +717,8 @@ function run() {
   process.stdout.write(
     `  bounds: ${TICKS.length} clock positions, up to ${BOUNDS.entriesPerUser.userA} entries for userA and ${BOUNDS.entriesPerUser.userB} for userB, ` +
       `add ${BOUNDS.addKcal.join("/")} kcal, edit ${BOUNDS.updateKcal.join("/")} kcal, goals ${BOUNDS.goals.join("/")}, ` +
-      `read offsets ${BOUNDS.readOffsets.map((offset) => (offset === 0 ? "today" : String(offset))).join(", ")}\n\n`,
+      `read offsets ${BOUNDS.readOffsets.map((offset) => (offset === 0 ? "today" : String(offset))).join(", ")}, ` +
+      `summary windows ${BOUNDS.summaryDays.join("/")} days\n\n`,
   );
 
   let failures = 0;
