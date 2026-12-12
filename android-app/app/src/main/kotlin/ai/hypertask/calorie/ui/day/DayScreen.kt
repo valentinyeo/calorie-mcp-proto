@@ -111,8 +111,9 @@ private fun DayLedger(
     ) { day ->
         LazyColumn(
             contentPadding = PaddingValues(
-                horizontal = Dimens.ScreenPadding,
+                start = Dimens.ScreenPadding,
                 top = Dimens.Sm,
+                end = Dimens.ScreenPadding,
                 bottom = Dimens.FabClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
