@@ -21,10 +21,10 @@ class DayReducerTest {
             goal = goal,
             timezone = "Europe/London",
             days =
-                listOf(
-                    StripDay(yesterday, consumed = 650, entryCount = 1, status = DayStatus.UnderGoal),
-                    StripDay(today, consumed = 400, entryCount = 2, status = DayStatus.UnderGoal),
-                ),
+            listOf(
+                StripDay(yesterday, consumed = 650, entryCount = 1, status = DayStatus.UnderGoal),
+                StripDay(today, consumed = 400, entryCount = 2, status = DayStatus.UnderGoal),
+            ),
         )
     private val ready = DayUiState.Ready(selected = today, day = todaySummary, week = week)
 
@@ -200,11 +200,16 @@ class DayReducerTest {
         }
     }
 
-    private fun meal(id: Long, name: String, kcal: Int, source: EntrySource = EntrySource.Manual): MealRow {
-        return MealRow(EntryId(id), "12:00", name, Kcal.of(kcal), portion = null, source = source)
-    }
+    private fun meal(
+        id: Long,
+        name: String,
+        kcal: Int,
+        source: EntrySource = EntrySource.Manual,
+    ): MealRow = MealRow(EntryId(id), "12:00", name, Kcal.of(kcal), portion = null, source = source)
 
-    private fun day(date: LocalDateIso, consumed: Int, meals: List<MealRow>): DaySummary {
-        return DaySummary(date, goal, consumed, MacroSummary(0.0, 0.0, 0.0), "Europe/London", meals)
-    }
+    private fun day(
+        date: LocalDateIso,
+        consumed: Int,
+        meals: List<MealRow>,
+    ): DaySummary = DaySummary(date, goal, consumed, MacroSummary(0.0, 0.0, 0.0), "Europe/London", meals)
 }
