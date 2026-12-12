@@ -10,3 +10,7 @@ dist-app/
 android/
 .unlazy/
 eval/photos/
+# Gradle output for the native Kotlin app in android-app/.
+android-app/.gradle/
+android-app/**/build/
+android-app/local.properties

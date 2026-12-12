@@ -48,6 +48,20 @@ GitHub-hosted `Android app` checks (`.github/workflows/android.yml`):
 Nothing builds on our server, and no paid service or Play publishing is used. Install the
 APK from the latest release: https://github.com/valentinyeo/calorie-mcp-proto/releases
 
+## Native Kotlin Android app (CAMC-3)
+
+`android-app/` is the native Kotlin and Jetpack Compose app (Variant A: Day Strip and Ledger),
+built beside the Capacitor app until it replaces it. The design is
+`docs/android-kotlin-architecture.md`: a pure `:domain` module (value classes, sealed UI state
+and a pure reducer) and an `:app` module (Ktor client, Tink-sealed session, Compose screens).
+The build fails on any Kotlin warning, ktlint or detekt finding.
+
+`.github/workflows/android-kotlin.yml` runs it on GitHub-hosted runners only: `kotlin-checks`
+(ktlint, detekt, unit tests, debug APK), `kotlin-emulator-proof` (the Compose UI test on an
+Android 14 emulator against a Worker on the runner, plus a screenshot, via
+`scripts/kotlin-emulator-proof.sh`) and `kotlin-release` (the APK on a `kotlin-android-<run>`
+release for every push to `main`).
+
 ## v1 server (IGSH-1273)
 
 Six MCP tools, every one scoped to the signed-in user:
@@ -222,3 +236,4 @@ I could not see the account's plan from the tokens. The sign-in path (PBKDF2 has
 - `migrations/` D1 schema (Better Auth tables, then `entries`).
 - `scripts/e2e.mjs` proofs b and c. `scripts/browser-sim.mjs` stands in for the browser in proof d. `scripts/gen-schema.mjs` regenerates the Better Auth migration. `scripts/proof-a.sh` proof a.
 - `.github/workflows/android.yml` runs app, browser and APK checks on GitHub-hosted runners.
+- `android-app/` the native Kotlin and Compose app; `.github/workflows/android-kotlin.yml` builds, tests and proves it on an emulator.

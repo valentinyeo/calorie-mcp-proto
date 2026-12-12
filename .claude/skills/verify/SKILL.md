@@ -79,6 +79,10 @@ talks to the local API and MCP endpoint the way a user's AI chat does.
   MCP tool.
 - `.github/workflows/android.yml` uploads the APK and the app proofs as artifacts. Link the
   artifact, not a local path, in a ticket comment or PR body.
+- `.github/workflows/android-kotlin.yml` proves the native Kotlin app in `android-app/`: its
+  `kotlin-emulator-proof` job runs `scripts/kotlin-emulator-proof.sh` on an Android 14 emulator
+  and uploads a screenshot of the signed-in day screen plus a PASS/FAIL log as the
+  `kotlin-emulator-proof` artifact. Recipe: `features/native-kotlin-android.md`.
 - A proof names the commit, the URL and the account it used. Mocks only where production already
   isolates the system: there is no live Google, Play or paid-AI call in any of these paths.
 - Unit tests are not proof. A green `pstack-verifier` run is not proof either until you read what
@@ -106,3 +110,5 @@ talks to the local API and MCP endpoint the way a user's AI chat does.
   the answer into `PASS`, `PASS+NOTES` or `FAIL`.
 - `scripts/browser-sim.mjs` and `scripts/device-proof.sh` reach a real device or a simulated one
   when an APK proof needs hardware; both run on CI, never here.
+- `scripts/kotlin-emulator-proof.sh` and `scripts/kotlin-seed.mjs` run the native Kotlin app's
+  Compose UI test against a Worker on the CI runner; both run on CI, never here.

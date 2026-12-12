@@ -47,6 +47,7 @@ this folder adds the steps and the traps for the ones worth driving first.
 | `features/add-edit-delete-undo.md` | Add, edit, delete and undo a food | web app, app API |
 | `features/mcp-ai-logging.md` | An AI chat reads and changes the log over MCP | MCP endpoint, app API |
 | `features/account-isolation-and-plan-range.md` | One account cannot touch another's log, and the free plan stops at 30 days | app API, MCP endpoint |
+| `features/native-kotlin-android.md` | The native Kotlin app: sign in, day strip, hero, add, delete and undo on an emulator | Android build, app API |
 
 Each feature file uses exactly four H2 sections: `Sub-features`, `How to get to it (user POV)`,
 `Driving it with verifier/drive.mjs`, and `Gotchas`.

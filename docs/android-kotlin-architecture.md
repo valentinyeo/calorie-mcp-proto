@@ -413,6 +413,20 @@ real screen in the ticket comment, and the pstack verifier PASS on the pull requ
 pstack verifier drives the web bundle today, so the Android proof has to come from the emulator
 job's screenshot and UI test log, not from the verifier.
 
+## What Slice 3 shipped
+
+Slice 3 (CAMC-3) built Shape 1 with these differences from the plan above, each one smaller:
+
+- The domain is its own Gradle module, `:domain`, a plain JVM module, so "no Android imports" is
+  enforced by the build rather than by review. `explicitApi()` is on for `:domain`.
+- The strip shows the rolling seven days the Worker returns, oldest first and ending today, not
+  Monday to Sunday. Picking a calendar week would mean computing a date on the phone.
+- CI is `.github/workflows/android-kotlin.yml` on `ubuntu-24.04` with KVM, the recipe
+  `.github/workflows/android-device.yml` already proved, not a macOS runner. Its emulator job runs
+  `scripts/kotlin-emulator-proof.sh` and fails the build when the UI test fails.
+- The Room day cache is not built yet: the app reads online only and says so when it cannot reach
+  the Worker. Writes were already online-only in this design.
+
 ## Risks this shape does not remove
 
 - The web app and the Kotlin app will disagree the first time one of them computes a day locally.
