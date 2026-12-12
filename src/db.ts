@@ -50,6 +50,34 @@ export function isValidTimezone(timezone: string): boolean {
   }
 }
 
+// Plan range. A free account reads today and the 29 days before it; a paid account
+// (`pro_until` in the future) reads further back. The MCP tools and the app routes both call
+// these, so the two surfaces cannot disagree about which day a plan may read.
+export const FREE_PLAN_DAYS = 30;
+export const FREE_PLAN_MAX_DAYS = 30;
+export const PRO_PLAN_MAX_DAYS = 90;
+
+export function planIsActive(profile: Pick<Profile, "pro_until">, now = Date.now()): boolean {
+  return profile.pro_until !== null && new Date(profile.pro_until).getTime() > now;
+}
+
+/** First day this plan may read, as YYYY-MM-DD in the profile timezone. */
+export function earliestReadableDate(
+  profile: Pick<Profile, "pro_until">,
+  timezone: string,
+  now = new Date(),
+): string {
+  return addDays(localDate(now, timezone), -(FREE_PLAN_DAYS - 1));
+}
+
+/** Most days one multi-day summary may span: 30 on the free plan, 90 while paid. */
+export function maxSummaryDays(profile: Pick<Profile, "pro_until">, now = Date.now()): number {
+  return planIsActive(profile, now) ? PRO_PLAN_MAX_DAYS : FREE_PLAN_MAX_DAYS;
+}
+
+export const planRangeMessage = (earliest: string): string =>
+  `That date is outside your plan's range (free plan: ${earliest} onwards).`;
+
 export async function getProfile(db: D1Database, userId: string): Promise<Profile> {
   await db
     .prepare(

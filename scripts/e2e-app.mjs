@@ -126,6 +126,69 @@ check((await api(aToken, `entries/${fromMcp.entry.id}/restore`, "POST", {})).sta
 shared = await tool("get_day", {});
 check(shared.entries.length === 2 && shared.consumed_kcal === 505, "MCP sees the restored entry exactly once", { entries: shared.entries.length, consumed: shared.consumed_kcal });
 
+const dayCount = (date, days) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + days * 86_400_000).toISOString().slice(0, 10);
+};
+
+// CAMC-2 history routes: one day by date, and the multi-day summary the week strip reads.
+const home = await api(aToken, "day");
+const today = home.body.day.date;
+check(home.headers.get("cache-control") === "no-store", "today's day read is never cached");
+const sameDay = await api(aToken, `day?date=${today}`);
+check(sameDay.status === 200 && sameDay.body.day.date === today && sameDay.body.day.consumed_kcal === 505,
+  "asking for today by date returns the same day and total the app opens on", { date: sameDay.body.day.date });
+const yesterday = dayCount(today, -1);
+const past = await api(aToken, `day?date=${yesterday}`);
+check(past.status === 200 && past.body.day.date === yesterday && past.body.day.consumed_kcal === 0
+  && past.body.day.entries.length === 0 && past.body.day.remaining_kcal === past.body.day.goal_kcal,
+  "a past day inside the free window reads that day, empty, not today's food", { date: past.body.day.date });
+
+const tooOld = await api(aToken, `day?date=${dayCount(today, -40)}`);
+check(tooOld.status === 403 && /outside your plan's range/.test(tooOld.body.error ?? ""),
+  "a day 40 days back is refused by the free-plan window", { status: tooOld.status, error: tooOld.body.error });
+check(!/[$£]|price|upgrade|subscribe/i.test(tooOld.body.error ?? ""),
+  "the plan-range refusal mentions no price and no upgrade link");
+for (const bad of ["not-a-date", "2026-02-31", "01-02-2026", "2026-2-1", dayCount(today, 1)]) {
+  const refused = await api(aToken, `day?date=${encodeURIComponent(bad)}`);
+  check(refused.status === 400 && /Check the date format \(YYYY-MM-DD\)/.test(refused.body.error ?? ""),
+    `a date the app cannot read is refused: ${bad}`, { status: refused.status });
+}
+const week = await api(aToken, "days?days=7");
+const rows = week.body.days ?? [];
+check(week.status === 200 && week.headers.get("cache-control") === "no-store",
+  "the week summary is served and never cached", week.status);
+check(week.body.timezone === "Europe/London" && week.body.goal_kcal === 2000,
+  "the week summary states the timezone and the goal once", { timezone: week.body.timezone, goal: week.body.goal_kcal });
+check(rows.length === 7 && rows[0].date === dayCount(today, -6) && rows[6].date === today,
+  "the week is seven rows, oldest first, ending today", rows.map((row) => row.date));
+check(rows.slice(0, 6).every((row) => row.consumed_kcal === 0 && row.entry_count === 0 && row.remaining_kcal === 2000),
+  "days with nothing logged are present and empty, so the strip has no holes");
+check(rows[6].consumed_kcal === 505 && rows[6].remaining_kcal === 1495 && rows[6].entry_count === 2,
+  "today's row carries the same total, calories left and entry count as the day read", rows[6]);
+
+const clamped = await api(aToken, "days?days=99");
+check(clamped.status === 200 && clamped.body.days?.length === 30
+  && clamped.body.days[0].date === dayCount(today, -29) && clamped.body.days[29].date === today,
+  "a longer request is clamped to the free plan's 30 days, not refused", { rows: clamped.body.days?.length });
+const clampedTotal = clamped.body.days?.reduce((sum, row) => sum + row.consumed_kcal, 0);
+check(clampedTotal === 505, "the clamped range still holds exactly today's food, nothing older", { total: clampedTotal });
+for (const bad of ["0", "abc", "-3", "7.5"]) {
+  check((await api(aToken, `days?days=${bad}`)).status === 400, `a day count the app cannot read is refused: ${bad}`);
+}
+check((await api(aToken, "days", "POST", {})).status === 405, "the week summary is read only");
+
+const otherHome = await api(bToken, "day");
+const otherToday = otherHome.body.day.date;
+const otherDay = await api(bToken, `day?date=${otherToday}`);
+check(otherDay.status === 200 && otherDay.body.day.consumed_kcal === 0 && otherDay.body.day.entries.length === 0,
+  "a second account reading today by date sees none of the first account's entries");
+const otherWeek = await api(bToken, "days?days=7");
+check(otherWeek.status === 200 && otherWeek.body.days?.length === 7
+  && otherWeek.body.days.every((row) => row.consumed_kcal === 0 && row.entry_count === 0
+    && row.remaining_kcal === otherWeek.body.goal_kcal),
+  "a second account's week is seven empty days, never the first account's rows", otherWeek.body.days?.map((row) => row.consumed_kcal));
+
 await tool("set_goal", { kcal: 2100, timezone: "Pacific/Kiritimati" });
 result = await api(aToken, "day");
 check(result.body.day.timezone === "Pacific/Kiritimati" && result.body.day.goal_kcal === 2100
