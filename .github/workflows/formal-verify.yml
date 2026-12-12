@@ -1,0 +1,30 @@
+name: formal verify
+
+# The food log's five invariants, model checked over every reachable state, on every pull request
+# and every push to main. Paid for by GitHub, never built or run on our server.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  food-log-invariants:
+    name: food-log-invariants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Every reachable state obeys the five invariants
+        run: node formal/food-log-invariants.mjs
+      - name: Every invariant can actually fail (mutation check)
+        run: node formal/food-log-invariants.mjs --verify-mutations
