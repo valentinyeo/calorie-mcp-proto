@@ -1,0 +1,143 @@
+name: Android Kotlin app
+
+# The native Kotlin and Jetpack Compose app in android-app/ (CAMC-3). Everything builds and runs
+# on GitHub-hosted runners, never on our server:
+#   kotlin-checks          ktlint, detekt, JVM unit tests and the debug APK
+#   kotlin-emulator-proof  the APK and its Compose UI test on an Android 14 emulator with KVM,
+#                          against a Worker running on the same runner, plus a screenshot
+#   kotlin-release         every push to main attaches the debug APK to a GitHub release
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-kotlin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kotlin-checks:
+    name: ktlint, detekt, unit tests and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: No println or runBlocking in app code
+        # detekt's ForbiddenMethodCall needs type resolution, which the plain detekt task lacks.
+        run: |
+          if grep -rnE '\bprintln\(|\bprint\(|runBlocking' android-app/app/src/main android-app/domain/src/main; then
+            echo "println, print and runBlocking are not allowed in app code"
+            exit 1
+          fi
+      - name: ktlint, detekt, unit tests and the debug APK
+        run: gradle -p android-app --no-daemon ktlintCheck detekt :domain:test :app:testDebugUnitTest :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calorie-kotlin-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: kotlin-check-reports
+          path: |
+            android-app/*/build/reports/
+            android-app/*/build/test-results/
+          if-no-files-found: ignore
+
+  kotlin-emulator-proof:
+    name: UI test and screenshot on Android 14
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      # Same recipe as android-device.yml: free disk so the AVD userdata partition fits, then KVM.
+      - name: Free runner disk space for AVD userdata partition
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /usr/local/share/boost || true
+          df -h /
+      - name: Enable KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - run: npm ci
+      - name: Build the APK and its UI test against the runner's Worker
+        run: >-
+          gradle -p android-app --no-daemon -PapiBaseUrl=http://10.0.2.2:8788
+          :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run the UI test and screenshot the day screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          ram-size: 2048M
+          disk-size: 2048M
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/kotlin-emulator-proof.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kotlin-emulator-proof
+          path: |
+            proof/kotlin-variant-a.png
+            proof/kotlin-emulator.txt
+          if-no-files-found: warn
+
+  kotlin-release:
+    name: release the Kotlin debug APK
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [kotlin-checks, kotlin-emulator-proof]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: calorie-kotlin-debug-apk
+          path: dist
+      - name: Attach the APK to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv dist/app-debug.apk calorie-tracker-kotlin-debug.apk
+          sha256sum calorie-tracker-kotlin-debug.apk
+          gh release create "kotlin-android-${GITHUB_RUN_NUMBER}" calorie-tracker-kotlin-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "Calorie Tracker Kotlin debug APK ${GITHUB_RUN_NUMBER}" \
+            --notes "Native Kotlin and Compose debug APK from commit ${GITHUB_SHA}."
