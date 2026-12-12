@@ -19,8 +19,8 @@ code was last confirmed true.
 
 | File | What the model mirrors |
 |---|---|
-| `src/db.ts` | `localDate`, `addDays`, `dayTotals`, `listBetween`, `addEntry`, `getEntry`, `updateEntry`, `deleteEntry`, `restoreEntry`, including every `user_id = ?` and `deleted_at is null` predicate |
-| `src/app-api.ts` | the app's day read and the entry add, edit, delete and restore routes, and the fact that no route trusts a user id from the body |
+| `src/db.ts` | `localDate`, `addDays`, `dayTotals`, `listBetween`, `addEntry`, `getEntry`, `updateEntry`, `deleteEntry`, `restoreEntry`, including every `user_id = ?` and `deleted_at is null` predicate, plus the plan helpers `planIsActive`, `earliestReadableDate` and `maxSummaryDays` |
+| `src/app-api.ts` | the app's day read (`GET /api/app/day?date=`), the multi-day summary (`GET /api/app/days?days=`) and the entry add, edit, delete and restore routes, and the fact that no route trusts a user id from the body |
 | `src/tools.ts` | `assertInRange` and the six tools' scoping: the day read, the range read, add, update, delete and `set_goal` |
 
 What it does not cover: paid plans (`pro_until`), macro sums, sign-in and OAuth, the photo and
@@ -33,6 +33,9 @@ saving. The run prints this list again at the end.
    cannot see, change or bring back another account's row.
 2. **Day-total conservation.** A day's `consumed_kcal` is exactly the sum of that user's entries
    for that date that are not soft deleted, and `remaining_kcal` is `goal_kcal - consumed_kcal`.
+   The multi-day summary obeys the same rule row by row: its `consumed_kcal`, `remaining_kcal`
+   and `entry_count` agree with the day read for that date, its days are consecutive and end
+today, and a day with nothing logged is a zero row rather than a missing one.
 3. **Undo lifecycle.** A restore only succeeds on a soft-deleted row inside the 30 second window,
    brings back the same row with its id, date, kcal and source, and never creates a duplicate or
    revives an already active row.
@@ -40,7 +43,9 @@ saving. The run prints this list again at the end.
    timezone, and nothing moves it afterwards. An entry logged late at night stays on that day when
    UTC rolls over.
 5. **Free-plan range.** A free account reads the last 30 days, today included. Anything earlier is
-   refused, and a refusal inside the window is itself a fault.
+   refused, and a refusal inside the window is itself a fault. The multi-day summary is clamped
+   instead of refused: 7 days is served exactly, 99 days is served as the 30 the plan allows, and
+the window always starts on the first day the plan may read.
 
 ## Bounds and assumptions
 
@@ -53,6 +58,8 @@ saving. The run prints this list again at the end.
   rollover, and 30 seconds after it, which is the last second of the undo window.
 - kcal is added at 100 and edited to 150, which makes a two-row day total differ from a one-row
   one. Goals are 2000 and 2500. Reads ask for today, yesterday, 29 days back and 30 days back.
+  Summary reads ask for 7 days, 30 days and 31 days, so the default week and both sides of the
+  clamp are covered.
 - A soft delete's age collapses to three values a query can tell apart: just now, exactly 30
   seconds (still restorable), and past 30 seconds.
 - The search stops and fails at 100,000 states rather than reporting a pass it did not finish.
@@ -67,7 +74,7 @@ saving. The run prints this list again at the end.
   only local step.
 - `node formal/food-log-invariants.mjs` checks the real model and prints the state count, the
   deepest path and one line per invariant.
-- `node formal/food-log-invariants.mjs --verify-mutations` also runs six broken variants, one per
+- `node formal/food-log-invariants.mjs --verify-mutations` also runs eight broken variants, one per
   removed guard, and requires every one of them to be caught. A variant that walks the whole state
   space clean means that invariant is not really being checked, and the run fails.
 
@@ -84,6 +91,20 @@ step that broke the rule is a refusal or an acceptance, the line says which and 
   sequence a user would need to hit that bug.
 - A failure that says the model outgrew its bounds is a modelling problem: narrow `BOUNDS`, never
   the invariant.
+
+## The history routes the week strip reads
+
+Slice 2 added two reads to `src/app-api.ts`, and the model checks both:
+
+- `GET /api/app/day?date=YYYY-MM-DD` reads one day. The date defaults to today in the profile
+  timezone, a malformed or future date answers `400`, and a date before the plan window answers
+  `403` with `outside your plan's range`. That is invariant 5 on the app surface, the same guard
+  `assertInRange` holds for the MCP tools.
+- `GET /api/app/days?days=N` reads `N` days ending today as one range query. The model treats the
+  clamp as the guard it is: the span may not exceed the plan's ceiling, the served window must
+  start on the plan window's first day, and every row must agree with that user's active entries
+  alone. Dropping the `user_id` filter (mutant M7) and dropping the clamp (mutant M8) are both
+  caught.
 
 ## Keeping it in step
 

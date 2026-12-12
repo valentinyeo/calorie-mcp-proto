@@ -1,14 +1,16 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod";
 import {
-  addDays,
   addEntry,
   dayTotals,
   deleteEntry,
+  earliestReadableDate,
   getProfile,
   isValidTimezone,
   listBetween,
   localDate,
+  planIsActive,
+  planRangeMessage,
   setGoal,
   updateEntry,
   type Entry,
@@ -24,9 +26,9 @@ const text = (value: unknown) => ({
 
 /** Free plan: the last 30 days. Pro: everything up to `pro_until`. */
 function assertInRange(profile: { pro_until: string | null }, timezone: string, date: string) {
-  if (profile.pro_until && new Date(profile.pro_until).getTime() > Date.now()) return;
-  const earliest = addDays(localDate(new Date(), timezone), -29);
-  if (date < earliest) throw new Error(`That date is outside your plan's range (free plan: ${earliest} onwards).`);
+  if (planIsActive(profile)) return;
+  const earliest = earliestReadableDate(profile, timezone);
+  if (date < earliest) throw new Error(planRangeMessage(earliest));
 }
 
 export function registerTools(server: McpServer, db: D1Database, userId: string, clientName: string | null) {
