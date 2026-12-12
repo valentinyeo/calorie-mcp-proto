@@ -11,6 +11,12 @@ const config: CapacitorConfig = {
     androidScheme: "https",
     cleartext: true,
   },
+  android: {
+    // The app page is https://localhost, so its XHR/fetch calls to the plain-HTTP CI Worker on
+    // 10.0.2.2 count as mixed content and a WebView blocks them by default.
+    allowMixedContent: true,
+    webContentsDebuggingEnabled: true,
+  },
 };
 
 export default config;
