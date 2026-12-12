@@ -232,9 +232,9 @@ function apply(state, action, flags) {
       const row = state.rows.find(
         (candidate) =>
           candidate.id === action.id &&
-          (!flags.restoreIgnoresUser || candidate.uid === action.userId) &&
+          (flags.restoreIgnoresUser || candidate.uid === action.userId) &&
           candidate.deletedAge !== null &&
-          (!flags.restoreIgnoresWindow || candidate.deletedAge <= UNDO_WINDOW_MS),
+          (flags.restoreIgnoresWindow || candidate.deletedAge <= UNDO_WINDOW_MS),
       );
       if (!row) return { state, ok: false, touched: [], label: `${action.userId} restore_entry(${action.id}) refused` };
       const next = cloneState(state);
