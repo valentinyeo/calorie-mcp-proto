@@ -5,7 +5,7 @@
 //   adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 //   adb shell am start -n dev.calorie.tracker/.MainActivity
 //   node scripts/drive-device.mjs
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -49,11 +49,11 @@ payload(await user.rpc("tools/call", {
 }, 1));
 
 // Record the screen for the whole run, then attach the video to the ticket.
-const recording = `${adb("shell", "mktemp", "-p", "/sdcard", "device-XXXX").trim()}.mp4`;
-execFileSync("adb", ["shell", "screenrecord", "--bit-rate", "4000000", "--time-limit", "120", recording], {
-  detached: true,
+const recording = `/data/local/tmp/device-demo-${Date.now()}.mp4`;
+const recorder = spawn("adb", ["shell", "screenrecord", "--bit-rate", "4000000", "--time-limit", "120", recording], {
   stdio: "ignore",
 });
+recorder.unref();
 log(`Screen recording started: ${recording}`);
 
 const socket = adb("shell", "cat", "/proc/net/unix")
