@@ -71,7 +71,7 @@ private fun EntryForm(
     var kcalText by remember(sheet) { mutableStateOf(editing?.kcal?.value?.toString().orEmpty()) }
     var portion by remember(sheet) { mutableStateOf(editing?.portion.orEmpty()) }
     val kcal = kcalText.toIntOrNull()?.let(Kcal::ofOrNull)
-    val submit = {
+    val submit: () -> Unit = {
         if (kcal != null) {
             val intent =
                 if (editing == null) {
@@ -87,48 +87,93 @@ private fun EntryForm(
         verticalArrangement = Arrangement.spacedBy(Dimens.Md),
     ) {
         Text(if (editing == null) "Add food" else "Edit entry", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Food") },
-            placeholder = { Text("Porridge with banana") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("sheet_food"),
+        EntryFields(
+            name = name,
+            onNameChange = { name = it },
+            kcalText = kcalText,
+            onKcalChange = { typed -> kcalText = typed.filter(Char::isDigit).take(KCAL_DIGITS) },
+            kcalInvalid = kcalText.isNotEmpty() && kcal == null,
+            portion = portion,
+            onPortionChange = { portion = it },
         )
-        OutlinedTextField(
-            value = kcalText,
-            onValueChange = { typed -> kcalText = typed.filter(Char::isDigit).take(KCAL_DIGITS) },
-            label = { Text("Calories") },
-            placeholder = { Text("310") },
-            singleLine = true,
-            isError = kcalText.isNotEmpty() && kcal == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("sheet_kcal"),
-        )
-        OutlinedTextField(
-            value = portion,
-            onValueChange = { portion = it },
-            label = { Text("Portion (optional)") },
-            placeholder = { Text("1 bowl") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("sheet_portion"),
-        )
-        Button(
-            onClick = submit,
+        SaveButton(
+            label = if (editing == null) "Add to log" else "Save entry",
             enabled = !saving && name.isNotBlank() && kcal != null,
-            modifier = Modifier.fillMaxWidth().testTag("sheet_submit"),
-        ) {
-            Text(if (editing == null) "Add to log" else "Save entry")
-        }
+            onClick = submit,
+        )
         if (editing != null) {
-            TextButton(
-                onClick = { onIntent(DayIntent.DeleteEntry(editing)) },
+            DeleteButton(
                 enabled = !saving,
-                colors = ButtonDefaults.textButtonColors(contentColor = Danger),
-                modifier = Modifier.fillMaxWidth().testTag("sheet_delete"),
-            ) {
-                Text("Delete entry")
-            }
+                onClick = { onIntent(DayIntent.DeleteEntry(editing)) },
+            )
         }
+    }
+}
+
+@Composable
+private fun EntryFields(
+    name: String,
+    onNameChange: (String) -> Unit,
+    kcalText: String,
+    onKcalChange: (String) -> Unit,
+    kcalInvalid: Boolean,
+    portion: String,
+    onPortionChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = name,
+        onValueChange = onNameChange,
+        label = { Text("Food") },
+        placeholder = { Text("Porridge with banana") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("sheet_food"),
+    )
+    OutlinedTextField(
+        value = kcalText,
+        onValueChange = onKcalChange,
+        label = { Text("Calories") },
+        placeholder = { Text("310") },
+        singleLine = true,
+        isError = kcalInvalid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().testTag("sheet_kcal"),
+    )
+    OutlinedTextField(
+        value = portion,
+        onValueChange = onPortionChange,
+        label = { Text("Portion (optional)") },
+        placeholder = { Text("1 bowl") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("sheet_portion"),
+    )
+}
+
+@Composable
+private fun SaveButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().testTag("sheet_submit"),
+    ) {
+        Text(label)
+    }
+}
+
+@Composable
+private fun DeleteButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = Danger),
+        modifier = Modifier.fillMaxWidth().testTag("sheet_delete"),
+    ) {
+        Text("Delete entry")
     }
 }

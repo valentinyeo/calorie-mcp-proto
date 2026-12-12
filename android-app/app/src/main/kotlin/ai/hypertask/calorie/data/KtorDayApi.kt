@@ -22,6 +22,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import kotlinx.serialization.KSerializer
 import java.io.IOException

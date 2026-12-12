@@ -50,63 +50,117 @@ fun SignInScreen(
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    val submitting = status == SignInStatus.Submitting
     Box(
         modifier = modifier.fillMaxSize().imePadding().padding(Dimens.ScreenPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = RoundedCornerShape(Dimens.CardRadius),
-            color = CardSurface,
-            border = BorderStroke(Dimens.Hairline, Hairline),
-            modifier = Modifier.widthIn(max = Dimens.FormWidth).fillMaxWidth().entrance(),
+        SignInCard(
+            status = status,
+            email = email,
+            onEmailChange = { email = it },
+            password = password,
+            onPasswordChange = { password = it },
+            onSubmit = { onSignIn(email, password) },
+        )
+    }
+}
+
+@Composable
+private fun SignInCard(
+    status: SignInStatus,
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    val submitting = status == SignInStatus.Submitting
+    Surface(
+        shape = RoundedCornerShape(Dimens.CardRadius),
+        color = CardSurface,
+        border = BorderStroke(Dimens.Hairline, Hairline),
+        modifier = Modifier.widthIn(max = Dimens.FormWidth).fillMaxWidth().entrance(),
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.Xl),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
-            Column(
-                modifier = Modifier.padding(Dimens.Xl),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Md),
-            ) {
-                Text("Calorie Tracker", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Sign in to see what you ate today.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
-                )
-                if (status is SignInStatus.Refused) ErrorBanner(status.failure)
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Email") },
-                    singleLine = true,
-                    enabled = !submitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().testTag("signin_email"),
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Password") },
-                    singleLine = true,
-                    enabled = !submitting,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().testTag("signin_password"),
-                )
-                Button(
-                    onClick = { onSignIn(email, password) },
-                    enabled = !submitting && email.isNotBlank() && password.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().testTag("signin_submit"),
-                ) {
-                    if (submitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(Dimens.ButtonProgress),
-                            color = CardSurface,
-                            strokeWidth = Dimens.ProgressStroke,
-                        )
-                    } else {
-                        Text("Sign in")
-                    }
-                }
-            }
+            SignInHeading()
+            if (status is SignInStatus.Refused) ErrorBanner(status.failure)
+            SignInFields(
+                email = email,
+                onEmailChange = onEmailChange,
+                password = password,
+                onPasswordChange = onPasswordChange,
+                enabled = !submitting,
+            )
+            SignInButton(
+                submitting = submitting,
+                enabled = !submitting && email.isNotBlank() && password.isNotEmpty(),
+                onClick = onSubmit,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SignInHeading() {
+    Text("Calorie Tracker", style = MaterialTheme.typography.headlineSmall)
+    Text(
+        "Sign in to see what you ate today.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = InkMuted,
+    )
+}
+
+@Composable
+private fun SignInFields(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    enabled: Boolean,
+) {
+    OutlinedTextField(
+        value = email,
+        onValueChange = onEmailChange,
+        label = { Text("Email") },
+        singleLine = true,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        modifier = Modifier.fillMaxWidth().testTag("signin_email"),
+    )
+    OutlinedTextField(
+        value = password,
+        onValueChange = onPasswordChange,
+        label = { Text("Password") },
+        singleLine = true,
+        enabled = enabled,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth().testTag("signin_password"),
+    )
+}
+
+@Composable
+private fun SignInButton(
+    submitting: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().testTag("signin_submit"),
+    ) {
+        if (submitting) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(Dimens.ButtonProgress),
+                color = CardSurface,
+                strokeWidth = Dimens.ProgressStroke,
+            )
+        } else {
+            Text("Sign in")
         }
     }
 }
