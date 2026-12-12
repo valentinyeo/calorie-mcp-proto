@@ -171,11 +171,10 @@ private fun ErrorBanner(failure: LoadFailure) {
         text = failure.message(),
         style = MaterialTheme.typography.bodyMedium,
         color = Danger,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(DangerSoft, RoundedCornerShape(Dimens.BadgeRadius))
-                .padding(Dimens.Md)
-                .testTag("signin_error"),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DangerSoft, RoundedCornerShape(Dimens.BadgeRadius))
+            .padding(Dimens.Md)
+            .testTag("signin_error"),
     )
 }

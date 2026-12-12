@@ -4,6 +4,7 @@ import ai.hypertask.calorie.domain.DayIntent
 import ai.hypertask.calorie.domain.DayUiState
 import ai.hypertask.calorie.domain.LoadFailure
 import ai.hypertask.calorie.domain.PendingUndo
+import ai.hypertask.calorie.ui.theme.Accent
 import ai.hypertask.calorie.ui.theme.Canvas
 import ai.hypertask.calorie.ui.theme.CardSurface
 import ai.hypertask.calorie.ui.theme.Dimens
@@ -70,7 +71,7 @@ private fun ReadyScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onIntent(DayIntent.OpenAdd) },
-                containerColor = Ink,
+                containerColor = Accent,
                 contentColor = CardSurface,
                 modifier = Modifier.testTag("fab_add_food"),
             ) {
@@ -109,8 +110,11 @@ private fun DayLedger(
         label = "day",
     ) { day ->
         LazyColumn(
-            contentPadding =
-                PaddingValues(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = Dimens.FabClearance),
+            contentPadding = PaddingValues(
+                horizontal = Dimens.ScreenPadding,
+                top = Dimens.Sm,
+                bottom = Dimens.FabClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
         ) {
             item(key = "hero") {

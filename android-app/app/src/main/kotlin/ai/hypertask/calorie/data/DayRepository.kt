@@ -102,14 +102,13 @@ internal fun toWeekSummary(dto: DaysStripDto): WeekSummary {
     return WeekSummary(
         goal = goal,
         timezone = dto.timezone,
-        days =
-            dto.days.map { day ->
-                StripDay(
-                    date = LocalDateIso.of(day.date),
-                    consumed = day.consumedKcal,
-                    entryCount = day.entryCount,
-                    status = DayStatus.of(goal, day.consumedKcal, day.entryCount),
-                )
-            },
+        days = dto.days.map { day ->
+            StripDay(
+                date = LocalDateIso.of(day.date),
+                consumed = day.consumedKcal,
+                entryCount = day.entryCount,
+                status = DayStatus.of(goal, day.consumedKcal, day.entryCount),
+            )
+        },
     )
 }

@@ -19,7 +19,6 @@ object Dimens {
     val BadgeRadius = 6.dp
     val BadgePaddingH = 6.dp
     val BadgePaddingV = 2.dp
-    val PillWidth = 44.dp
     val PillHeight = 64.dp
     val StatusDot = 6.dp
     val ProgressHeight = 8.dp

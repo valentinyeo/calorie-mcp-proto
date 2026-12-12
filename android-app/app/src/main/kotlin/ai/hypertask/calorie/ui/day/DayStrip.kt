@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +59,7 @@ fun DayStrip(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Xs),
     ) {
         days.forEach { day ->
             DayPill(
@@ -65,6 +67,7 @@ fun DayStrip(
                 isSelected = day.date == selected,
                 isToday = day.date == today,
                 onClick = { onSelect(day.date) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -76,6 +79,7 @@ private fun DayPill(
     isSelected: Boolean,
     isToday: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val fill by animateColorAsState(
@@ -90,18 +94,18 @@ private fun DayPill(
     )
     val description = (if (isToday) "Today, " else "") + weekdayName(day.date) + ", " + statusWords(day.status)
     Column(
-        modifier =
-            Modifier
-                .testTag("day_strip_item_${day.date.value}")
-                .pressScale(interaction)
-                .size(width = Dimens.PillWidth, height = Dimens.PillHeight)
-                .clip(RoundedCornerShape(Dimens.PillRadius))
-                .background(fill)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    selected = isSelected
-                },
+        modifier = modifier
+            .testTag("day_strip_item_${day.date.value}")
+            .pressScale(interaction)
+            .height(Dimens.PillHeight)
+            .clip(RoundedCornerShape(Dimens.PillRadius))
+            .background(fill)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                selected = isSelected
+            }
+            .padding(horizontal = Dimens.Xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.Xs, Alignment.CenterVertically),
     ) {
@@ -109,11 +113,15 @@ private fun DayPill(
             text = weekdayInitial(day.date),
             style = MaterialTheme.typography.labelSmall,
             color = if (isSelected) text else InkMuted,
+            maxLines = 1,
+            softWrap = false,
         )
         Text(
             text = day.date.dayOfMonth.toString(),
             style = MaterialTheme.typography.titleMedium.tabular(),
             color = text,
+            maxLines = 1,
+            softWrap = false,
         )
         StatusDot(day.status)
     }

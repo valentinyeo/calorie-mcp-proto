@@ -15,13 +15,12 @@ fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
 
 val CalorieTypography =
     Typography(
-        displayLarge =
-            TextStyle(
-                fontSize = 56.sp,
-                lineHeight = 60.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-1.5).sp,
-            ),
+        displayLarge = TextStyle(
+            fontSize = 56.sp,
+            lineHeight = 60.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-1.5).sp,
+        ),
         headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
         titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
         titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),

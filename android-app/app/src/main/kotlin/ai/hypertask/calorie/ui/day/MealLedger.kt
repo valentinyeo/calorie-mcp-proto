@@ -70,12 +70,11 @@ fun LazyListScope.mealLedger(
             meal = meal,
             onOpen = onOpen,
             onDelete = onDelete,
-            modifier =
-                Modifier.animateItem(
-                    fadeInSpec = motionTween(Motion.Fast),
-                    placementSpec = motionTween(Motion.Fast),
-                    fadeOutSpec = motionTween(Motion.Fast, Motion.Exit),
-                ),
+            modifier = Modifier.animateItem(
+                fadeInSpec = motionTween(Motion.Fast),
+                placementSpec = motionTween(Motion.Fast),
+                fadeOutSpec = motionTween(Motion.Fast, Motion.Exit),
+            ),
         )
     }
 }
@@ -130,15 +129,14 @@ private fun LedgerRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier =
-            Modifier
-                .testTag("entry_row_${meal.id.value}")
-                .pressScale(interaction)
-                .fillMaxWidth()
-                .height(Dimens.RowHeight)
-                .background(CardSurface)
-                .clickable(interactionSource = interaction, indication = null) { onOpen(meal) }
-                .padding(horizontal = Dimens.Lg),
+        modifier = Modifier
+            .testTag("entry_row_${meal.id.value}")
+            .pressScale(interaction)
+            .fillMaxWidth()
+            .height(Dimens.RowHeight)
+            .background(CardSurface)
+            .clickable(interactionSource = interaction, indication = null) { onOpen(meal) }
+            .padding(horizontal = Dimens.Lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -191,10 +189,9 @@ private fun SourceBadge(source: EntrySource) {
         style = MaterialTheme.typography.labelSmall,
         color = ink,
         maxLines = 1,
-        modifier =
-            Modifier
-                .background(fill, RoundedCornerShape(Dimens.BadgeRadius))
-                .padding(horizontal = Dimens.BadgePaddingH, vertical = Dimens.BadgePaddingV),
+        modifier = Modifier
+            .background(fill, RoundedCornerShape(Dimens.BadgeRadius))
+            .padding(horizontal = Dimens.BadgePaddingH, vertical = Dimens.BadgePaddingV),
     )
 }
 
