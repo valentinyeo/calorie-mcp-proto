@@ -206,18 +206,22 @@ try {
   writeFileSync(SHOT, execFileSync("adb", ["exec-out", "screencap", "-p"]));
 
   check(await evalJs(jsClick("Add food")), "the add-food button opens the sheet");
+  check(await waitFor(`document.querySelector(".sheet") !== null`, 10000), "the add-food sheet renders");
   check(await evalJs(jsFill('input[placeholder="Porridge with banana"]', "Toast, wholemeal")), "the food field takes a name");
   check(await evalJs(jsFill('input[placeholder="310"]', "90")), "the calories field takes a number");
   check(await evalJs(jsClick("Add to log")), "the sheet submits");
   check(await waitFor(`document.querySelector(".sheet") === null`, 20000), "the sheet closes after adding");
+  check(await waitFor(jsHasEntry, 20000), "the new entry appears in the list");
   check(await total() === "400", "adding food on the device updates today's total", await total());
 
   check(await evalJs(jsClick("Toast, wholemeal", false)), "the new entry opens for editing");
+  check(await waitFor(`document.querySelector(".sheet") !== null`, 10000), "the edit sheet renders");
   check(await evalJs(jsClick("Delete entry")), "the delete button removes the entry");
   check(await waitFor(`!${jsHasEntry}`, 20000), "the deleted entry leaves the list");
   check(await total() === "310", "deleting on the device updates today's total", await total());
 
-  check(await evalJs(jsClick("Undo")), "the undo button is available");
+  check(await waitFor(`document.querySelector(".undo-button") !== null`, 10000), "the undo button is available");
+  check(await evalJs(jsClick("Undo")), "undo triggers restore");
   check(await waitFor(jsHasEntry, 20000), "undo brings the entry back");
   check(await total() === "400", "undo puts the entry back on the device", await total());
 } catch (error) {
