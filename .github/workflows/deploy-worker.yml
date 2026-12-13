@@ -1,0 +1,51 @@
+name: Deploy the Worker
+
+# Every push to main that touches the Worker deploys it to Cloudflare, so the live Worker never
+# lags behind main (CAMC-5). A failing typecheck stops the deploy. D1 migrations are not applied
+# here: they change live data and stay a deliberate `npm run migrate`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'migrations/**'
+      - 'wrangler.toml'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploys run one at a time and in order; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-worker:
+    name: typecheck, deploy and smoke-check the Worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      WORKER_URL: https://calorie-mcp-proto.ancient-glitter-9ac9.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Deploy with wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy
+      - name: Smoke-check the live Worker
+        # Retries cover the few seconds a new version takes to reach every edge location.
+        run: |
+          curl -sf --retry 5 --retry-delay 3 --retry-all-errors "$WORKER_URL/health"
+          echo
+          curl -sf --retry 5 --retry-delay 3 --retry-all-errors "$WORKER_URL/api/app/auth/config"
+          echo

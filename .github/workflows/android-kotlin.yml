@@ -2,10 +2,12 @@ name: Android Kotlin app
 
 # The native Kotlin and Jetpack Compose app in android-app/ (CAMC-3). Everything builds and runs
 # on GitHub-hosted runners, never on our server:
-#   kotlin-checks          ktlint, detekt, JVM unit tests and the debug APK
-#   kotlin-emulator-proof  the APK and its Compose UI test on an Android 14 emulator with KVM,
+#   kotlin-checks          ktlint, detekt, JVM unit tests and the debug APK, signed with the stable
+#                          key and numbered with the run number (CAMC-5)
+#   kotlin-emulator-proof  the APK and its Compose UI tests on an Android 14 emulator with KVM,
 #                          against a Worker running on the same runner, plus a screenshot
-#   kotlin-release         every push to main attaches the debug APK to a GitHub release
+#   kotlin-release         every push to main attaches the debug APK to a GitHub release, which
+#                          the app's update banner offers to every older install
 on:
   pull_request:
   push:
@@ -43,8 +45,37 @@ jobs:
             echo "println, print and runBlocking are not allowed in app code"
             exit 1
           fi
+      # One stable key signs every released APK, so each one installs in place over the last and
+      # the in-app updater works. Secrets cannot appear in `if:`, so the shell checks for it; a
+      # fork's pull request has no secrets and builds with the default debug key.
+      - name: Decode the APK signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CALORIE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No CALORIE_KEYSTORE_BASE64 secret: this APK is signed with the default debug key"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/calorie-tracker.jks"
+          chmod 600 "$RUNNER_TEMP/calorie-tracker.jks"
+          echo "CALORIE_KEYSTORE_PATH=$RUNNER_TEMP/calorie-tracker.jks" >> "$GITHUB_ENV"
+      # The run number is the versionCode and the release tag kotlin-android-<run number>, so a
+      # newer release always has a higher versionCode than the installed app.
       - name: ktlint, detekt, unit tests and the debug APK
-        run: gradle -p android-app --no-daemon ktlintCheck detekt :domain:test :app:testDebugUnitTest :app:assembleDebug
+        env:
+          CALORIE_KEYSTORE_PASSWORD: ${{ secrets.CALORIE_KEYSTORE_PASSWORD }}
+          CALORIE_KEY_ALIAS: ${{ secrets.CALORIE_KEY_ALIAS }}
+          CALORIE_KEY_PASSWORD: ${{ secrets.CALORIE_KEY_PASSWORD }}
+        run: >-
+          gradle -p android-app --no-daemon
+          -PappVersionCode=${{ github.run_number }} -PappVersionName=0.1.${{ github.run_number }}
+          ktlintCheck detekt :domain:test :app:testDebugUnitTest :app:assembleDebug
+      - name: Show the APK's version and signing certificate
+        run: |
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          apk=android-app/app/build/outputs/apk/debug/app-debug.apk
+          "$tools/aapt2" dump badging "$apk" | sed -n 1p
+          "$tools/apksigner" verify --print-certs "$apk" | grep -E '^Signer #1 certificate (DN|SHA-256 digest):'
       - uses: actions/upload-artifact@v4
         with:
           name: calorie-kotlin-debug-apk
@@ -92,9 +123,14 @@ jobs:
         with:
           gradle-version: 8.11.1
       - run: npm ci
+      # versionCode 1 and a releases URL on the runner's Worker, which has no releases (404): the
+      # update check fails quietly, the banner stays hidden and the UI test never touches GitHub.
+      # This APK is never published, so it gets no signing key; the key stays out of a job that
+      # runs npm install scripts.
       - name: Build the APK and its UI test against the runner's Worker
         run: >-
           gradle -p android-app --no-daemon -PapiBaseUrl=http://10.0.2.2:8788
+          -PappVersionCode=1 -PreleasesApiUrl=http://10.0.2.2:8788/__no_releases
           :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Run the UI test and screenshot the day screen
         uses: reactivecircus/android-emulator-runner@v2
