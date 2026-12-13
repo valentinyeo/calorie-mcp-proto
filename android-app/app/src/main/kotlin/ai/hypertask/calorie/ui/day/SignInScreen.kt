@@ -1,5 +1,6 @@
 package ai.hypertask.calorie.ui.day
 
+import ai.hypertask.calorie.BuildConfig
 import ai.hypertask.calorie.domain.LoadFailure
 import ai.hypertask.calorie.domain.SignInStatus
 import ai.hypertask.calorie.ui.theme.CardSurface
@@ -10,6 +11,7 @@ import ai.hypertask.calorie.ui.theme.Hairline
 import ai.hypertask.calorie.ui.theme.Ink
 import ai.hypertask.calorie.ui.theme.InkMuted
 import ai.hypertask.calorie.ui.theme.entrance
+import ai.hypertask.calorie.ui.theme.tabular
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +56,7 @@ fun SignInScreen(
     onSignIn: (email: String, password: String) -> Unit,
     onGoogleSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    appVersion: String = "v${BuildConfig.VERSION_NAME}",
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -74,6 +77,7 @@ fun SignInScreen(
             onPasswordChange = { password = it },
             onSubmit = { onSignIn(email, password) },
             onGoogleSignIn = onGoogleSignIn,
+            appVersion = appVersion,
         )
     }
 }
@@ -87,6 +91,7 @@ private fun SignInCard(
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onGoogleSignIn: () -> Unit,
+    appVersion: String,
 ) {
     val submitting = status == SignInStatus.Submitting
     Surface(
@@ -99,7 +104,7 @@ private fun SignInCard(
             modifier = Modifier.padding(Dimens.Xl),
             verticalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
-            SignInHeading()
+            SignInHeading(appVersion = appVersion)
             if (status is SignInStatus.Refused) ErrorBanner(status.failure)
             GoogleSignInButton(enabled = !submitting, onClick = onGoogleSignIn)
             SignInDivider()
@@ -120,8 +125,22 @@ private fun SignInCard(
 }
 
 @Composable
-private fun SignInHeading() {
-    Text("Calorie Tracker", style = MaterialTheme.typography.headlineSmall)
+private fun SignInHeading(appVersion: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Calorie Tracker", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = appVersion,
+            style = MaterialTheme.typography.labelMedium.tabular(),
+            color = InkMuted,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.testTag("app_version"),
+        )
+    }
     Text(
         "Sign in to see what you ate today.",
         style = MaterialTheme.typography.bodyMedium,

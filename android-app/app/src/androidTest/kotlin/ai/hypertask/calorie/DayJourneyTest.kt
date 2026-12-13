@@ -4,11 +4,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,6 +34,8 @@ class DayJourneyTest {
 
     private val args = InstrumentationRegistry.getArguments()
 
+    private val expectedVersion = "v${BuildConfig.VERSION_NAME}"
+
     private fun arg(name: String): String =
         requireNotNull(args.getString(name)) { "missing instrumentation argument $name" }
 
@@ -46,6 +50,7 @@ class DayJourneyTest {
 
         // Today opens first, with the meal Claude logged over MCP and its source badge.
         waitFor(heroShows(todayKcal))
+        assertVersionShown()
         waitFor(entryRow(arg("todayMeal")) and hasText("Claude"))
 
         // One tap on yesterday's pill shows yesterday; one tap back shows today again.
@@ -84,10 +89,18 @@ class DayJourneyTest {
     private fun signIn(email: String, password: String) {
         waitFor(hasTestTag("signin_google") and hasText("Continue with Google"))
         compose.onNodeWithTag("signin_google").assertIsDisplayed()
+        assertVersionShown()
         waitFor(hasTestTag("signin_email"))
         compose.onNodeWithTag("signin_email").performTextInput(email)
         compose.onNodeWithTag("signin_password").performTextInput(password)
-        compose.onNodeWithTag("signin_submit").performScrollTo().performClick()
+        compose.onNodeWithTag("signin_password").performImeAction()
+        compose.waitForIdle()
+        compose.onNodeWithTag("signin_submit").assertIsEnabled().performScrollTo().performClick()
+    }
+
+    private fun assertVersionShown() {
+        waitFor(hasTestTag("app_version") and hasText(expectedVersion))
+        compose.onNodeWithTag("app_version").assertIsDisplayed()
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {

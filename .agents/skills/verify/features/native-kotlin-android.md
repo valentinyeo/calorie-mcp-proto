@@ -22,6 +22,11 @@ runs on GitHub-hosted runners, so this recipe reads a CI run; it never builds on
   download bar, `Open settings` (`update_permission_button`) if installs from the app are off,
   `Install now` (`update_install_button`), or `Retry` (`update_retry_button`). The download
   goes to the app cache and Android's own installer finishes the update in place.
+- The installed version label (CAMC-6): `v<VERSION_NAME>` with test tag `app_version`, shown on
+  the sign-in card beside the heading and under the "Calorie Tracker" title on the day screen,
+  and below `Sign out` on the failed screen or at the bottom while loading. The Android UI test
+  asserts it is displayed on both the sign-in screen and the home screen, so every screenshot
+  carries the build it came from.
 
 ## How to get to it (user POV)
 
