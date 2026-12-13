@@ -1,13 +1,15 @@
 # Native Kotlin Android app (Variant A: Day Strip and Ledger)
 
 The native Kotlin and Jetpack Compose app in `android-app/`. It talks to the same Worker routes
-as the web app (`src/app-api.ts`) with a Bearer session from `/sign-in/email`. It only builds and
+as the web app (`src/app-api.ts`) with a Bearer session from Google sign-in (`/api/app/auth/google`
+returning `calorietracker://auth/callback#token=...`) or `/sign-in/email`. It only builds and
 runs on GitHub-hosted runners, so this recipe reads a CI run; it never builds on the VPS.
 
 ## Sub-features
 
-- Sign in with email and password; the session is sealed with Tink in DataStore and survives a
-  relaunch.
+- Sign in with Google (`signin_google`, launching `/api/app/auth/google` and receiving the
+  `calorietracker://auth/callback#token=...` deep link) or email and password; the session is
+  sealed with Tink in DataStore and survives a relaunch.
 - Today's hero card: eaten kcal, `of 2,000 kcal goal`, `X left` or `X over`, one bar, and
   Protein, Carbs and Fat rows.
 - The 7-day strip from `GET /api/app/days?days=7`: one tap shows that day from
