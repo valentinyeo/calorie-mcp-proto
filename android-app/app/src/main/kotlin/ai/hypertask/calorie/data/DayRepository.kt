@@ -9,6 +9,7 @@ import ai.hypertask.calorie.domain.LoadFailure
 import ai.hypertask.calorie.domain.LocalDateIso
 import ai.hypertask.calorie.domain.MacroSummary
 import ai.hypertask.calorie.domain.MealRow
+import ai.hypertask.calorie.domain.SessionToken
 import ai.hypertask.calorie.domain.StripDay
 import ai.hypertask.calorie.domain.WeekSummary
 import java.time.DateTimeException
@@ -31,6 +32,9 @@ class DayRepository(
 
     suspend fun signIn(email: String, password: String): Result<Unit> =
         api.signIn(email.trim(), password).mapCatching { sessions.write(it) }
+
+    suspend fun completeExternalSignIn(token: SessionToken): Result<Unit> =
+        runCatching { sessions.write(token) }
 
     suspend fun signOut() {
         sessions.clear()

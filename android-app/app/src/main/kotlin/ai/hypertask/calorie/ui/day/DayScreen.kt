@@ -47,12 +47,14 @@ import androidx.compose.ui.text.style.TextOverflow
 fun DayScreen(
     state: DayUiState,
     onIntent: (DayIntent) -> Unit,
+    onGoogleSignIn: () -> Unit = {},
 ) {
     when (state) {
         is DayUiState.SignedOut ->
             SignInScreen(
                 status = state.status,
                 onSignIn = { email, password -> onIntent(DayIntent.SignIn(email, password)) },
+                onGoogleSignIn = onGoogleSignIn,
             )
         DayUiState.Loading -> CenteredProgress()
         is DayUiState.Failed -> FailedScreen(state.reason, onIntent)

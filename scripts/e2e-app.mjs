@@ -189,6 +189,60 @@ check(otherWeek.status === 200 && otherWeek.body.days?.length === 7
     && row.remaining_kcal === otherWeek.body.goal_kcal),
   "a second account's week is seven empty days, never the first account's rows", otherWeek.body.days?.map((row) => row.consumed_kcal));
 
+// CAMC-4 Google sign-in bridge routes for the native Android app.
+const authConfigRes = await fetch(BASE + "/api/app/auth/config");
+const authConfig = await authConfigRes.json();
+check(authConfigRes.status === 200
+  && authConfigRes.headers.get("cache-control") === "no-store"
+  && typeof authConfig.googleEnabled === "boolean",
+  "auth config reports googleEnabled boolean with no-store", { status: authConfigRes.status, body: authConfig });
+
+const googleStartRes = await fetch(BASE + "/api/app/auth/google", { redirect: "manual" });
+if (!authConfig.googleEnabled) {
+  check(googleStartRes.status === 503 && googleStartRes.headers.get("cache-control") === "no-store",
+    "Google sign-in start returns 503 cleanly when Google secrets are absent", googleStartRes.status);
+} else {
+  const loc = googleStartRes.headers.get("location") ?? "";
+  check(googleStartRes.status === 302 && loc.startsWith("https://accounts.google.com/")
+    && (googleStartRes.headers.getSetCookie?.() ?? []).length > 0,
+    "Google sign-in start redirects to Google with Better Auth state cookie", googleStartRes.status);
+}
+
+const completeAnon = await fetch(BASE + "/api/app/auth/google/complete", { redirect: "manual" });
+check(completeAnon.status === 401 && completeAnon.headers.get("cache-control") === "no-store",
+  "Google sign-in complete rejects anonymous requests with 401", completeAnon.status);
+
+const cookieSignIn = await fetch(BASE + "/sign-in/email", {
+  method: "POST",
+  headers: { "content-type": "application/json", origin: BASE },
+  body: JSON.stringify({ email: a.email, password: a.password }),
+});
+const sessionCookies = (cookieSignIn.headers.getSetCookie?.() ?? [])
+  .map((c) => c.split(";")[0])
+  .filter(Boolean)
+  .join("; ");
+const completeAuthed = await fetch(BASE + "/api/app/auth/google/complete", {
+  redirect: "manual",
+  headers: { cookie: sessionCookies },
+});
+const completeLoc = completeAuthed.headers.get("location") ?? "";
+const callbackPrefix = "calorietracker://auth/callback#token=";
+const bridgeToken = completeLoc.startsWith(callbackPrefix)
+  ? decodeURIComponent(completeLoc.slice(callbackPrefix.length))
+  : "";
+if (bridgeToken) secrets.add(bridgeToken);
+check(completeAuthed.status === 302
+  && completeAuthed.headers.get("cache-control") === "no-store"
+  && completeLoc.startsWith(callbackPrefix)
+  && bridgeToken.length > 0,
+  "Google sign-in complete redirects to calorietracker://auth/callback#token=<token>", completeAuthed.status);
+
+const bridgedDay = await api(bridgeToken, "day");
+check(bridgedDay.status === 200
+  && bridgedDay.body.day.consumed_kcal === 505
+  && bridgedDay.body.day.entries.length === 2,
+  "bearer token from Google complete callback reads user A's day", { status: bridgedDay.status, consumed: bridgedDay.body.day?.consumed_kcal });
+
 await tool("set_goal", { kcal: 2100, timezone: "Pacific/Kiritimati" });
 result = await api(aToken, "day");
 check(result.body.day.timezone === "Pacific/Kiritimati" && result.body.day.goal_kcal === 2100

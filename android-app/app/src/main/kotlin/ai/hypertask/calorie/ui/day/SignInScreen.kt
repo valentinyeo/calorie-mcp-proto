@@ -7,24 +7,30 @@ import ai.hypertask.calorie.ui.theme.Danger
 import ai.hypertask.calorie.ui.theme.DangerSoft
 import ai.hypertask.calorie.ui.theme.Dimens
 import ai.hypertask.calorie.ui.theme.Hairline
+import ai.hypertask.calorie.ui.theme.Ink
 import ai.hypertask.calorie.ui.theme.InkMuted
 import ai.hypertask.calorie.ui.theme.entrance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,18 +47,24 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 
-/** Email and password, an error banner when the Worker refuses, and a busy button while it thinks. */
+/** Google sign-in, email and password fallback, an error banner when refused, and a busy button. */
 @Composable
 fun SignInScreen(
     status: SignInStatus,
     onSignIn: (email: String, password: String) -> Unit,
+    onGoogleSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Box(
-        modifier = modifier.fillMaxSize().imePadding().padding(Dimens.ScreenPadding),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Dimens.ScreenPadding),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SignInCard(
             status = status,
@@ -61,6 +73,7 @@ fun SignInScreen(
             password = password,
             onPasswordChange = { password = it },
             onSubmit = { onSignIn(email, password) },
+            onGoogleSignIn = onGoogleSignIn,
         )
     }
 }
@@ -73,6 +86,7 @@ private fun SignInCard(
     password: String,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
+    onGoogleSignIn: () -> Unit,
 ) {
     val submitting = status == SignInStatus.Submitting
     Surface(
@@ -87,6 +101,8 @@ private fun SignInCard(
         ) {
             SignInHeading()
             if (status is SignInStatus.Refused) ErrorBanner(status.failure)
+            GoogleSignInButton(enabled = !submitting, onClick = onGoogleSignIn)
+            SignInDivider()
             SignInFields(
                 email = email,
                 onEmailChange = onEmailChange,
@@ -111,6 +127,35 @@ private fun SignInHeading() {
         style = MaterialTheme.typography.bodyMedium,
         color = InkMuted,
     )
+}
+
+@Composable
+private fun GoogleSignInButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        border = BorderStroke(Dimens.Hairline, Hairline),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = CardSurface, contentColor = Ink),
+        modifier = Modifier.fillMaxWidth().testTag("signin_google"),
+    ) {
+        Text("Continue with Google")
+    }
+}
+
+@Composable
+private fun SignInDivider() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline)
+        Text("or", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline)
+    }
 }
 
 @Composable

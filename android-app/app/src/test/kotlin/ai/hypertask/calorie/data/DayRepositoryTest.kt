@@ -79,6 +79,21 @@ class DayRepositoryTest {
         }
 
     @Test
+    fun `external sign-in persists the session token for subsequent day reads`() =
+        runTest {
+            val store = InMemorySessionStore()
+            val fresh = DayRepository(api, store)
+            assertEquals(false, fresh.hasSession())
+
+            val token = SessionToken("google-session")
+            fresh.completeExternalSignIn(token).getOrThrow()
+
+            assertTrue(fresh.hasSession())
+            assertEquals(token, store.read())
+            assertEquals(LocalDateIso.of("2026-12-12"), fresh.day(null).getOrThrow().date)
+        }
+
+    @Test
     fun `a 401 drops the stored session`() =
         runTest {
             api.failWith = LoadFailure.SignedOut

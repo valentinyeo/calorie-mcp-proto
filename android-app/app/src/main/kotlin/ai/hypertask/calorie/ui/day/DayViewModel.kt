@@ -8,6 +8,7 @@ import ai.hypertask.calorie.domain.DayUiState
 import ai.hypertask.calorie.domain.LocalDateIso
 import ai.hypertask.calorie.domain.MealRow
 import ai.hypertask.calorie.domain.PendingUndo
+import ai.hypertask.calorie.domain.SessionToken
 import ai.hypertask.calorie.domain.SheetState
 import ai.hypertask.calorie.domain.SignInStatus
 import ai.hypertask.calorie.domain.UNDO_WINDOW_MILLIS
@@ -41,14 +42,16 @@ class DayViewModel(
     private var undoJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            if (repository.hasSession()) sync(date = null) else emit(DayEvent.SessionMissing)
-        }
+        loadJob =
+            viewModelScope.launch {
+                if (repository.hasSession()) sync(date = null) else emit(DayEvent.SessionMissing)
+            }
     }
 
     fun onIntent(intent: DayIntent) {
         when (intent) {
             is DayIntent.SignIn -> signIn(intent.email, intent.password)
+            is DayIntent.CompleteExternalSignIn -> completeExternalSignIn(intent.token)
             DayIntent.SignOut -> signOut()
             is DayIntent.SelectDay -> load(intent.date, DayEvent.DaySelected(intent.date))
             DayIntent.Refresh -> load(selectedDay(), DayEvent.LoadStarted)
@@ -82,6 +85,19 @@ class DayViewModel(
                         emit(DayEvent.LoadStarted)
                         sync(date = null)
                     }.onFailure { emit(DayEvent.SignInFailed(it.toLoadFailure())) }
+            }
+    }
+
+    private fun completeExternalSignIn(token: SessionToken) {
+        loadJob?.cancel()
+        undoJob?.cancel()
+        emit(DayEvent.ExternalSignInStarted)
+        loadJob =
+            viewModelScope.launch {
+                repository
+                    .completeExternalSignIn(token)
+                    .onSuccess { sync(date = null) }
+                    .onFailure { emit(DayEvent.SignInFailed(it.toLoadFailure())) }
             }
     }
 
