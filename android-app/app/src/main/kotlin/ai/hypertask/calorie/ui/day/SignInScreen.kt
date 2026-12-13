@@ -10,8 +10,8 @@ import ai.hypertask.calorie.ui.theme.Dimens
 import ai.hypertask.calorie.ui.theme.Hairline
 import ai.hypertask.calorie.ui.theme.Ink
 import ai.hypertask.calorie.ui.theme.InkMuted
-import ai.hypertask.calorie.ui.theme.TABULAR_FIGURES
 import ai.hypertask.calorie.ui.theme.entrance
+import ai.hypertask.calorie.ui.theme.tabular
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -134,11 +134,10 @@ private fun SignInHeading(appVersion: String) {
         Text("Calorie Tracker", style = MaterialTheme.typography.headlineSmall)
         Text(
             text = appVersion,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tabular(),
             color = InkMuted,
             maxLines = 1,
             softWrap = false,
-            fontFeatureSettings = TABULAR_FIGURES,
             modifier = Modifier.testTag("app_version"),
         )
     }

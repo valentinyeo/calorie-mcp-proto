@@ -12,8 +12,8 @@ import ai.hypertask.calorie.ui.theme.Dimens
 import ai.hypertask.calorie.ui.theme.Ink
 import ai.hypertask.calorie.ui.theme.InkMuted
 import ai.hypertask.calorie.ui.theme.Motion
-import ai.hypertask.calorie.ui.theme.TABULAR_FIGURES
 import ai.hypertask.calorie.ui.theme.motionTween
+import ai.hypertask.calorie.ui.theme.tabular
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -162,11 +162,10 @@ private fun DayTopBar(
                 )
                 Text(
                     text = appVersion,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = InkMuted,
                     maxLines = 1,
                     softWrap = false,
-                    fontFeatureSettings = TABULAR_FIGURES,
                     modifier = Modifier.testTag("app_version"),
                 )
             }

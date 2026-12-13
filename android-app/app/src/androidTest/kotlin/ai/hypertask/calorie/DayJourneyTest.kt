@@ -44,13 +44,13 @@ class DayJourneyTest {
         val todayKcal = arg("todayKcal")
         val withToast = (todayKcal.toInt() + TOAST_KCAL).toString()
 
-        // The installed version is visible before signing in, and again on the day screen.
+        // The installed version is visible before signing in, and again once the day screen has loaded.
         assertVersionShown()
         signIn(arg("testEmail"), arg("testPassword"))
-        assertVersionShown()
 
         // Today opens first, with the meal Claude logged over MCP and its source badge.
         waitFor(heroShows(todayKcal))
+        assertVersionShown()
         waitFor(entryRow(arg("todayMeal")) and hasText("Claude"))
 
         // One tap on yesterday's pill shows yesterday; one tap back shows today again.
