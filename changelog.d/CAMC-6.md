@@ -1,0 +1,1 @@
+Shows the installed app version (`v<VERSION_NAME>`, tag `app_version`) on every Android screen state: beside the sign-in heading, under the day screen title, under the failed screen's Sign out, and at the bottom while loading (CAMC-6).

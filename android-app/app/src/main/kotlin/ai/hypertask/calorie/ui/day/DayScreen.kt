@@ -1,5 +1,6 @@
 package ai.hypertask.calorie.ui.day
 
+import ai.hypertask.calorie.BuildConfig
 import ai.hypertask.calorie.domain.DayIntent
 import ai.hypertask.calorie.domain.DayUiState
 import ai.hypertask.calorie.domain.LoadFailure
@@ -11,6 +12,7 @@ import ai.hypertask.calorie.ui.theme.Dimens
 import ai.hypertask.calorie.ui.theme.Ink
 import ai.hypertask.calorie.ui.theme.InkMuted
 import ai.hypertask.calorie.ui.theme.Motion
+import ai.hypertask.calorie.ui.theme.TABULAR_FIGURES
 import ai.hypertask.calorie.ui.theme.motionTween
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -48,6 +50,7 @@ fun DayScreen(
     state: DayUiState,
     onIntent: (DayIntent) -> Unit,
     onGoogleSignIn: () -> Unit = {},
+    appVersion: String = "v${BuildConfig.VERSION_NAME}",
 ) {
     when (state) {
         is DayUiState.SignedOut ->
@@ -55,10 +58,11 @@ fun DayScreen(
                 status = state.status,
                 onSignIn = { email, password -> onIntent(DayIntent.SignIn(email, password)) },
                 onGoogleSignIn = onGoogleSignIn,
+                appVersion = appVersion,
             )
-        DayUiState.Loading -> CenteredProgress()
-        is DayUiState.Failed -> FailedScreen(state.reason, onIntent)
-        is DayUiState.Ready -> ReadyScreen(state, onIntent)
+        DayUiState.Loading -> CenteredProgress(appVersion = appVersion)
+        is DayUiState.Failed -> FailedScreen(state.reason, onIntent, appVersion = appVersion)
+        is DayUiState.Ready -> ReadyScreen(state, onIntent, appVersion = appVersion)
     }
 }
 
@@ -66,10 +70,11 @@ fun DayScreen(
 private fun ReadyScreen(
     state: DayUiState.Ready,
     onIntent: (DayIntent) -> Unit,
+    appVersion: String,
 ) {
     Scaffold(
         containerColor = Canvas,
-        topBar = { DayTopBar(refreshing = state.refreshing, onIntent = onIntent) },
+        topBar = { DayTopBar(refreshing = state.refreshing, onIntent = onIntent, appVersion = appVersion) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onIntent(DayIntent.OpenAdd) },
@@ -144,9 +149,28 @@ private fun DayLedger(
 private fun DayTopBar(
     refreshing: Boolean,
     onIntent: (DayIntent) -> Unit,
+    appVersion: String,
 ) {
     TopAppBar(
-        title = { Text("Calorie Tracker", style = MaterialTheme.typography.titleMedium) },
+        title = {
+            Column {
+                Text(
+                    text = "Calorie Tracker",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = appVersion,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    fontFeatureSettings = TABULAR_FIGURES,
+                    modifier = Modifier.testTag("app_version"),
+                )
+            }
+        },
         actions = {
             TextButton(
                 onClick = { onIntent(DayIntent.Refresh) },
@@ -202,9 +226,18 @@ private fun DayMessages(
 }
 
 @Composable
-private fun CenteredProgress() {
+private fun CenteredProgress(appVersion: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = Ink)
+        Text(
+            text = appVersion,
+            style = MaterialTheme.typography.labelSmall,
+            color = InkMuted,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = Dimens.Xl)
+                .testTag("app_version"),
+        )
     }
 }
 
@@ -212,6 +245,7 @@ private fun CenteredProgress() {
 private fun FailedScreen(
     reason: LoadFailure,
     onIntent: (DayIntent) -> Unit,
+    appVersion: String,
 ) {
     Box(modifier = Modifier.fillMaxSize().padding(Dimens.ScreenPadding), contentAlignment = Alignment.Center) {
         Column(
@@ -223,6 +257,12 @@ private fun FailedScreen(
                 Text("Try again")
             }
             TextButton(onClick = { onIntent(DayIntent.SignOut) }) { Text("Sign out") }
+            Text(
+                text = appVersion,
+                style = MaterialTheme.typography.labelSmall,
+                color = InkMuted,
+                modifier = Modifier.testTag("app_version"),
+            )
         }
     }
 }

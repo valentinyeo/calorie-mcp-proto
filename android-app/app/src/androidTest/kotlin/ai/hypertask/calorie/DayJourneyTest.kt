@@ -32,6 +32,8 @@ class DayJourneyTest {
 
     private val args = InstrumentationRegistry.getArguments()
 
+    private val expectedVersion = "v${BuildConfig.VERSION_NAME}"
+
     private fun arg(name: String): String =
         requireNotNull(args.getString(name)) { "missing instrumentation argument $name" }
 
@@ -42,7 +44,10 @@ class DayJourneyTest {
         val todayKcal = arg("todayKcal")
         val withToast = (todayKcal.toInt() + TOAST_KCAL).toString()
 
+        // The installed version is visible before signing in, and again on the day screen.
+        assertVersionShown()
         signIn(arg("testEmail"), arg("testPassword"))
+        assertVersionShown()
 
         // Today opens first, with the meal Claude logged over MCP and its source badge.
         waitFor(heroShows(todayKcal))
@@ -88,6 +93,11 @@ class DayJourneyTest {
         compose.onNodeWithTag("signin_email").performTextInput(email)
         compose.onNodeWithTag("signin_password").performTextInput(password)
         compose.onNodeWithTag("signin_submit").performScrollTo().performClick()
+    }
+
+    private fun assertVersionShown() {
+        waitFor(hasTestTag("app_version") and hasText(expectedVersion))
+        compose.onNodeWithTag("app_version").assertIsDisplayed()
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {
