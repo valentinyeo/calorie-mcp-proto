@@ -17,6 +17,11 @@ runs on GitHub-hosted runners, so this recipe reads a CI run; it never builds on
 - The meal ledger: time, name, portion, source badge (`Claude`, `ChatGPT · Photo`, `CLI`,
   `Manual`) and kcal. Tap a row to edit it, or swipe it left to delete it.
 - Add food from the `+` button, delete from the edit sheet, and Undo within 30 seconds.
+- The update banner at the top of every screen (CAMC-5): when a newer `kotlin-android-<N>`
+  release exists, "Version v<N> is ready" with `Update now` (`update_now_button`), then a
+  download bar, `Open settings` (`update_permission_button`) if installs from the app are off,
+  `Install now` (`update_install_button`), or `Retry` (`update_retry_button`). The download
+  goes to the app cache and Android's own installer finishes the update in place.
 
 ## How to get to it (user POV)
 
@@ -38,7 +43,11 @@ runs on GitHub-hosted runners, so this recipe reads a CI run; it never builds on
   the Compose UI test in `android-app/app/src/androidTest/` against that Worker, then relaunches
   the app and screenshots the signed-in day screen.
 - Read the `kotlin-emulator-proof` artifact: the screenshot and the log with one `PASS` or `FAIL`
-  line per step and the instrumentation output ending in `OK (1 test)`.
+  line per step and the instrumentation output ending in `OK (6 tests)`: the day journey plus
+  the five update banner states.
+- `kotlin-checks` also prints the APK's versionCode (the run number) and its signing
+  certificate. Every released APK must show the same certificate SHA-256, or it will not
+  install over the previous one.
 
 ## Gotchas
 
@@ -49,5 +58,11 @@ runs on GitHub-hosted runners, so this recipe reads a CI run; it never builds on
   live Worker.
 - Every add from the app lands on today, because the Worker stamps `eaten_at` and `local_date`
   at write time. Adding while yesterday is selected switches the screen to today.
+- The emulator build is versionCode 1 and checks for updates at
+  `http://10.0.2.2:8788/__no_releases`, which the runner's Worker answers 404, so the banner
+  stays hidden and the UI test never calls GitHub. The released APK checks the GitHub Releases
+  API and ignores the legacy Capacitor `android-<N>` tags.
+- APKs released before CAMC-5 were signed with a throwaway runner key and are versionCode 1.
+  A phone with one of those must uninstall it once; every APK after that updates in place.
 - The emulator runs with animations off, which the app reads as reduced motion: every motion
   token collapses to 0 ms there.

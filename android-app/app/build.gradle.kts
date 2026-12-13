@@ -12,6 +12,28 @@ plugins {
 val productionApiBaseUrl = "https://calorie-mcp-proto.ancient-glitter-9ac9.workers.dev"
 val apiBaseUrl: String = providers.gradleProperty("apiBaseUrl").getOrElse(productionApiBaseUrl)
 
+// CI passes the run number, which is also the release tag kotlin-android-<N>, so every released
+// APK has a higher versionCode than the one before and the in-app updater can compare them.
+val appVersionCode: Int = providers.gradleProperty("appVersionCode").map { it.toInt() }.getOrElse(1)
+val appVersionName: String = providers.gradleProperty("appVersionName").getOrElse("0.1.0")
+
+// Where the in-app updater looks for newer APKs. The emulator proof points it at the runner's
+// Worker, which has no releases, so the UI test stays offline and never shows the banner.
+val releasesApiUrl: String =
+    providers
+        .gradleProperty("releasesApiUrl")
+        .getOrElse("https://api.github.com/repos/valentinyeo/calorie-mcp-proto/releases?per_page=10")
+
+// CI decodes the stable signing key into a temp file and sets these four. Without them (a fork's
+// pull request, a local build) the debug build keeps Android's default debug key.
+val releaseKeystorePath: String? = providers.environmentVariable("CALORIE_KEYSTORE_PATH").orNull
+val releaseKeystorePassword: String? = providers.environmentVariable("CALORIE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias: String? = providers.environmentVariable("CALORIE_KEY_ALIAS").orNull
+val releaseKeyPassword: String? = providers.environmentVariable("CALORIE_KEY_PASSWORD").orNull
+val hasReleaseKey =
+    listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+        .all { !it.isNullOrBlank() }
+
 android {
     namespace = "ai.hypertask.calorie"
     compileSdk = 35
@@ -20,10 +42,24 @@ android {
         applicationId = "ai.hypertask.calorie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "RELEASES_API_URL", "\"$releasesApiUrl\"")
+    }
+
+    // The released APK is the debug build. Signing it with one stable key means each new APK
+    // installs in place over the last one, which the in-app updater depends on.
+    signingConfigs {
+        getByName("debug") {
+            if (hasReleaseKey) {
+                storeFile = releaseKeystorePath?.let { file(it) }
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildFeatures {
