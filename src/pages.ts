@@ -1,9 +1,12 @@
-const html = (body: string) =>
+const html = (body: string, status = 200) =>
   new Response(
     `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Calorie Tracker</title>
 <style>body{font:16px system-ui;max-width:360px;margin:12vh auto;padding:0 16px}input,button{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;font:inherit}.g{background:#fff;color:#111;border:1px solid #ccc}</style>${body}`,
-    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
+
+export const authMessagePage = (title: string, message: string, status: number) =>
+  html(`<h2>${title}</h2><p>${message}</p>`, status);
 
 // oauth_query = the signed query string Better Auth put on this page's URL.
 export const signInPage = (googleEnabled: boolean) =>

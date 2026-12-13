@@ -42,10 +42,17 @@ async function verify({ hash: stored, password }: { hash: string; password: stri
   return d === 0;
 }
 
+export const isGoogleEnabled = (env: Env): boolean =>
+  Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
 export function createAuth(env: Env) {
   const google =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, prompt: "select_account" as const }
+      ? {
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+          prompt: "select_account" as const,
+        }
       : undefined;
 
   return betterAuth({

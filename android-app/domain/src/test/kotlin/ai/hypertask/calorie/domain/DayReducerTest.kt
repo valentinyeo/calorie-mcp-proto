@@ -1,6 +1,7 @@
 package ai.hypertask.calorie.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -47,6 +48,21 @@ class DayReducerTest {
     @Test
     fun `a successful sign-in loads and then shows today`() {
         val loading = reduce(DayUiState.SignedOut(SignInStatus.Submitting), DayEvent.LoadStarted)
+        assertEquals(DayUiState.Loading, loading)
+
+        val shown = reduce(loading, DayEvent.Synced(todaySummary, week))
+        assertEquals(ready, shown)
+    }
+
+    @Test
+    fun `external sign-in moves to loading and replaces stale screen state before showing today`() {
+        val intent = DayIntent.CompleteExternalSignIn(SessionToken("secret-token"))
+        assertFalse(intent.toString().contains("secret-token"))
+
+        assertEquals(DayUiState.Loading, reduce(DayUiState.SignedOut(), DayEvent.ExternalSignInStarted))
+
+        val withSheet = reduce(ready, DayEvent.SheetChanged(SheetState.Add))
+        val loading = reduce(withSheet, DayEvent.ExternalSignInStarted)
         assertEquals(DayUiState.Loading, loading)
 
         val shown = reduce(loading, DayEvent.Synced(todaySummary, week))

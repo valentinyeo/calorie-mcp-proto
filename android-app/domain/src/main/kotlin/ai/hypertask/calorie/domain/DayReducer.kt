@@ -8,6 +8,7 @@ public fun reduce(state: DayUiState, event: DayEvent): DayUiState =
     when (event) {
         DayEvent.SessionMissing, DayEvent.SignedOut -> DayUiState.SignedOut()
         DayEvent.SignInStarted -> DayUiState.SignedOut(SignInStatus.Submitting)
+        DayEvent.ExternalSignInStarted -> DayUiState.Loading
         is DayEvent.SignInFailed -> DayUiState.SignedOut(SignInStatus.Refused(event.failure))
         DayEvent.LoadStarted -> loadStarted(state)
         is DayEvent.Synced -> synced(state, event)

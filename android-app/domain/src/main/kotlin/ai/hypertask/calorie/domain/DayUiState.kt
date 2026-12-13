@@ -36,6 +36,8 @@ public sealed interface DayIntent {
         override fun toString(): String = "SignIn(email=$email, password=***)"
     }
 
+    public data class CompleteExternalSignIn(public val token: SessionToken) : DayIntent
+
     public data object SignOut : DayIntent
 
     public data class SelectDay(public val date: LocalDateIso) : DayIntent
@@ -74,6 +76,8 @@ public sealed interface DayEvent {
     public data object SessionMissing : DayEvent
 
     public data object SignInStarted : DayEvent
+
+    public data object ExternalSignInStarted : DayEvent
 
     public data class SignInFailed(public val failure: LoadFailure) : DayEvent
 
