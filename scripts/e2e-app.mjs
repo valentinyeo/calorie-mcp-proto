@@ -57,6 +57,23 @@ const b = await connect("app-b");
 const aToken = await appSignIn(a.email, a.password);
 const bToken = await appSignIn(b.email, b.password);
 
+const nativeSignIn = await fetch(BASE + "/sign-in/email", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email: a.email, password: a.password }),
+});
+const nativeToken = nativeSignIn.headers.get("set-auth-token") ?? (await nativeSignIn.json().catch(() => ({}))).token;
+if (nativeToken) secrets.add(nativeToken);
+check(nativeSignIn.status === 200 && !!nativeToken,
+  "native sign-in without Origin, Cookie or Sec-Fetch-Site succeeds", nativeSignIn.status);
+
+const spoofedSignIn = await fetch(BASE + "/sign-in/email", {
+  method: "POST",
+  headers: { "content-type": "application/json", origin: "https://evil.example" },
+  body: JSON.stringify({ email: a.email, password: a.password }),
+});
+check(spoofedSignIn.status === 403, "sign-in rejects an untrusted Origin", spoofedSignIn.status);
+
 // Preflight for the app's JSON calls: Capacitor serves the bundle from https://localhost,
 // so every API call with an Authorization header is a cross-origin preflight.
 let preflight = await fetch(BASE + "/api/app/entries", {
