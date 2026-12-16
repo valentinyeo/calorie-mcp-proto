@@ -40,8 +40,9 @@ second sign-up made through the same Worker (`SIGNUP_OPEN` is set by the start s
 - **The week strip.** Run `node verifier/drive.mjs http GET "$API_URL/api/app/days?days=7" --token`. Seven rows come back oldest first, ending today, the days with nothing logged show `0` and `entry_count: 0`, and today's row matches the day read. Then ask for `?days=99` and count 30 rows: the free plan clamps, it does not refuse.
 - **The second account's history.** Run the same two reads with `--profile /tmp/second-drive`. The week is seven zero rows and the day is empty, never the first account's food.
 - **Scripted isolation.** `scripts/e2e-app.mjs` runs the app-route isolation checks, the dated day
-  read, the week summary and the free-plan clamp, and `scripts/e2e-v1.mjs` runs the MCP ones, both
-  writing `PASS` or `FAIL` lines under `proof/`.
+  read, the week summary, the free-plan clamp and the native sign-in `Origin` guard (headerless
+  native sign-in returns `200`, an untrusted `Origin` returns `403`), and `scripts/e2e-v1.mjs` runs
+  the MCP ones, both writing `PASS` or `FAIL` lines under `proof/`.
 
 ## Gotchas
 
