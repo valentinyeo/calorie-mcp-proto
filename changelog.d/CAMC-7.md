@@ -1,0 +1,1 @@
+Native Android email and password sign-in now sends the server origin, and the Worker accepts headerless native auth POSTs while keeping browser CSRF checks unchanged, so sign-in works over HTTPS (CAMC-7).

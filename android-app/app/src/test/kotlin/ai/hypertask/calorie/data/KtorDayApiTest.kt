@@ -40,7 +40,7 @@ class KtorDayApiTest {
     }
 
     @Test
-    fun `sign-in reads the session from the set-auth-token header and sends no session, cookie or origin`() =
+    fun `sign-in reads the set-auth-token header and sends the base URL as origin`() =
         runTest {
             val result =
                 api(body = """{"token":"x","user":{}}""", extraHeaders = mapOf("set-auth-token" to "fresh-session"))
@@ -53,7 +53,7 @@ class KtorDayApiTest {
             assertEquals("""{"email":"a@example.com","password":"pw"}""", (request.body as TextContent).text)
             assertNull(request.headers[HttpHeaders.Authorization])
             assertNull(request.headers[HttpHeaders.Cookie])
-            assertNull(request.headers[HttpHeaders.Origin])
+            assertEquals("http://10.0.2.2:8788", request.headers[HttpHeaders.Origin])
         }
 
     @Test

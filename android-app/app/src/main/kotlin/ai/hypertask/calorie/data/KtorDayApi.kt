@@ -12,6 +12,7 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
@@ -36,8 +37,8 @@ private const val GENERIC_REFUSAL = "The server refused that. Try again."
  * [DayApi] over Ktor and OkHttp. A 4xx or 5xx is a typed [LoadFailure], never an exception the UI
  * has to guess at, and the session header is attached in one place: no screen builds a request.
  *
- * Sign-in sends neither a cookie nor an Origin header, so Better Auth's origin check (which only
- * runs for cookie or browser requests) lets the native app through.
+ * Sign-in sends `Origin` equal to the base URL so HTTPS Better Auth's origin check accepts native
+ * sign-in cleanly; no cookie or browser session is sent.
  */
 class KtorDayApi(
     baseUrl: String,
@@ -60,7 +61,12 @@ class KtorDayApi(
     override suspend fun signIn(email: String, password: String): Result<SessionToken> {
         val body = SignInRequest(email, password)
         val result =
-            send({ client.post("$base/sign-in/email") { jsonBody(SignInRequest.serializer(), body) } }) {
+            send({
+                client.post("$base/sign-in/email") {
+                    header(HttpHeaders.Origin, base)
+                    jsonBody(SignInRequest.serializer(), body)
+                }
+            }) {
                 SessionToken(it.headers[SESSION_HEADER].orEmpty())
             }
         val failure = result.exceptionOrNull()?.toLoadFailure()

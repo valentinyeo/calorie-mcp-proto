@@ -127,6 +127,24 @@ async function appAuth(request: Request, url: URL, env: Env, auth: Auth): Promis
   return Response.json({ error: "Not found" }, { status: 404, headers: NO_STORE });
 }
 
+// Native Android clients send no browser headers, so Better Auth's HTTPS origin check rejects
+// their sign-in. Browser requests always carry Origin, Sec-Fetch-Site or a session cookie and
+// stay untouched so the normal CSRF check still runs.
+function withNativeAuthOrigin(request: Request, url: URL, env: Env): Request {
+  const isAuthPost = request.method === "POST" && (url.pathname === "/sign-in/email" || url.pathname === "/sign-out");
+  if (!isAuthPost) return request;
+  if (
+    request.headers.has("origin") ||
+    request.headers.has("cookie") ||
+    request.headers.has("sec-fetch-site")
+  ) {
+    return request;
+  }
+  const headers = new Headers(request.headers);
+  headers.set("origin", env.PUBLIC_URL);
+  return new Request(request, { headers });
+}
+
 async function route(request: Request, url: URL, env: Env): Promise<Response> {
   if (url.pathname === "/sign-in" && request.method === "GET") {
     return signInPage(isGoogleEnabled(env));
@@ -187,5 +205,5 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
       return Response.json({ error: "server_error" }, { status: 500 });
     }
   }
-  return auth.handler(request);
+  return auth.handler(withNativeAuthOrigin(request, url, env));
 }
